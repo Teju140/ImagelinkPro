@@ -28,10 +28,30 @@ export function ImageDetails() {
   useEffect(() => {
     if (!fileInfo && id) {
       fetch(`/api/image/${id}`)
-        .then(res => res.json())
+        .then(async res => {
+          if (!res.ok) throw new Error("API failed");
+          const text = await res.text();
+          try {
+            return JSON.parse(text);
+          } catch(e) {
+            throw new Error("Not JSON");
+          }
+        })
         .then(data => {
           if (data && !data.error) {
             setFileInfo(data);
+          }
+        })
+        .catch(() => {
+          // Fallback to local storage for static deployments
+          try {
+            const localImages = JSON.parse(localStorage.getItem('local_uploads') || '[]');
+            const found = localImages.find((img: any) => img.id === id);
+            if (found) {
+              setFileInfo(found);
+            }
+          } catch (e) {
+            console.error(e);
           }
         })
         .finally(() => setLoading(false));
@@ -75,7 +95,9 @@ export function ImageDetails() {
 
   // Mock data for display
   const imageUrl = fileInfo.url || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1200&auto=format&fit=crop";
-  const publicUrl = `${window.location.origin}${fileInfo.url}`;
+  const publicUrl = imageUrl.startsWith('data:') 
+    ? 'Local browser link (Requires cloud storage to share)' 
+    : `${window.location.origin}${fileInfo.url}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(publicUrl);

@@ -35,10 +35,17 @@ export function MyImages() {
 
   useEffect(() => {
     fetch("/api/images")
-      .then(res => res.json())
+      .then(async res => {
+        if (!res.ok) throw new Error("API fail");
+        const text = await res.text();
+        try { return JSON.parse(text); } catch(e) { throw new Error("Not JSON"); }
+      })
+      .catch(() => {
+        return JSON.parse(localStorage.getItem('local_uploads') || '[]');
+      })
       .then(data => {
         // Format size and date for display
-        const formatted = data.map((img: any) => ({
+        const formatted = (data || []).map((img: any) => ({
           ...img,
           size: typeof img.size === 'number' ? (img.size / (1024 * 1024)).toFixed(2) + ' MB' : img.size,
           date: new Date(img.date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }),
@@ -54,7 +61,10 @@ export function MyImages() {
 
   const handleCopy = (e: React.MouseEvent, img: ImageInfo) => {
     e.stopPropagation();
-    navigator.clipboard.writeText(`${window.location.origin}${img.url}`);
+    const publicUrl = img.url.startsWith('data:') 
+      ? 'Local browser link (Requires cloud storage to share)' 
+      : `${window.location.origin}${img.url}`;
+    navigator.clipboard.writeText(publicUrl);
   };
 
   return (

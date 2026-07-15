@@ -104,18 +104,56 @@ export function FileUpload({ onUploadSuccess, className }: FileUploadProps) {
       
       xhr.onload = () => {
         if (xhr.status === 200) {
+          try {
+            const response = JSON.parse(xhr.responseText);
+            setIsUploading(false);
+            setProgress(100);
+            if (onUploadSuccess) {
+              setTimeout(() => {
+                onUploadSuccess(response);
+              }, 500);
+            }
+            return;
+          } catch (e) {
+            // JSON parse failed, fallback below
+          }
+        }
+        
+        // Fallback for static hosting (e.g. Vercel without serverless functions)
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const base64data = reader.result as string;
+          const id = Date.now().toString() + "-" + file.name.replace(/[^a-zA-Z0-9.-]/g, '');
+          
+          try {
+            const images = JSON.parse(localStorage.getItem('local_uploads') || '[]');
+            images.unshift({
+              id,
+              name: file.name,
+              size: file.size,
+              url: base64data,
+              date: new Date().toISOString()
+            });
+            localStorage.setItem('local_uploads', JSON.stringify(images));
+          } catch (err) {
+            console.error("Storage full");
+          }
+          
           setIsUploading(false);
           setProgress(100);
-          const response = JSON.parse(xhr.responseText);
           if (onUploadSuccess) {
             setTimeout(() => {
-              onUploadSuccess(response);
+              onUploadSuccess({
+                id,
+                name: file.name,
+                size: file.size,
+                url: base64data,
+                date: new Date().toISOString()
+              });
             }, 500);
           }
-        } else {
-          setIsUploading(false);
-          setError("Upload failed. Please try again.");
-        }
+        };
+        reader.readAsDataURL(file);
       };
       
       xhr.onerror = () => {

@@ -28,13 +28,21 @@ export function Dashboard() {
 
   useEffect(() => {
     fetch("/api/images")
-      .then(res => res.json())
+      .then(async res => {
+        if (!res.ok) throw new Error("API fail");
+        const text = await res.text();
+        try { return JSON.parse(text); } catch(e) { throw new Error("Not JSON"); }
+      })
+      .catch(() => {
+        const localImages = JSON.parse(localStorage.getItem('local_uploads') || '[]');
+        return localImages;
+      })
       .then(data => {
         let totalBytes = 0;
         let tViews = 0;
         let tDownloads = 0;
 
-        const formatted = data.map((img: any) => {
+        const formatted = (data || []).map((img: any) => {
           const bytes = typeof img.size === 'number' ? img.size : 0;
           totalBytes += bytes;
           
@@ -53,11 +61,11 @@ export function Dashboard() {
         });
         
         setOverallStats({
-          totalImages: data.length,
+          totalImages: (data || []).length,
           storageBytes: totalBytes,
           totalViews: tViews,
           totalDownloads: tDownloads,
-          linksGenerated: data.length // Just mock data
+          linksGenerated: (data || []).length // Just mock data
         });
         
         setRecentUploads(formatted.slice(0, 4));
