@@ -144,7 +144,12 @@ export function FileUpload({ onUploadSuccess, className }: FileUploadProps) {
             }
           } else {
             setIsUploading(false);
-            setError("ImgBB upload failed. Check your API key in Settings.");
+            try {
+              const errRes = JSON.parse(xhr.responseText);
+              setError(`Upload failed: ${errRes.error?.message || errRes.status_txt || xhr.statusText}`);
+            } catch (e) {
+              setError(`ImgBB upload failed (${xhr.status}). Check your API key in Settings.`);
+            }
           }
         };
         
