@@ -1,0 +1,8 @@
+{
+  "name": "ImageLink Pro",
+  "description": "Premium SaaS User Panel for an Image-to-Link Converter web application.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
