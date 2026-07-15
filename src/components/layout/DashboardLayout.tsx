@@ -5,10 +5,12 @@ import {
   Menu,
   X,
   Bell,
-  Cloud
+  Cloud,
+  Settings
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "motion/react";
+import { SettingsModal } from "@/components/ui/SettingsModal";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -18,6 +20,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const location = useLocation();
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
@@ -96,7 +99,14 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </nav>
 
           {/* Right Section */}
-          <div className="flex items-center space-x-6 flex-1 justify-end">
+          <div className="flex items-center space-x-4 flex-1 justify-end">
+            <button 
+              onClick={() => setSettingsOpen(true)}
+              className="text-gray-500 hover:text-gray-900 transition-colors p-2 rounded-full hover:bg-gray-100 hidden md:block"
+              title="API Settings"
+            >
+              <Settings size={20} />
+            </button>
             <button
               onClick={toggleMenu}
               className="md:hidden flex flex-col justify-center items-end w-8 h-8 space-y-1.5 focus:outline-none group p-1"
@@ -165,6 +175,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       <main className="flex-1 w-full max-w-[1200px] mx-auto p-6 lg:p-8">
         {children}
       </main>
+      
+      <SettingsModal 
+        isOpen={settingsOpen} 
+        onClose={() => setSettingsOpen(false)} 
+      />
     </div>
   );
 }

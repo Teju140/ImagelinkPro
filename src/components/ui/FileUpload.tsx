@@ -87,7 +87,80 @@ export function FileUpload({ onUploadSuccess, className }: FileUploadProps) {
     
     setIsUploading(true);
     setProgress(0);
+    setError(null);
     
+    const apiKey = localStorage.getItem('imgbb_api_key');
+    
+    if (apiKey) {
+      try {
+        const formData = new FormData();
+        formData.append("image", file);
+        
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", `https://api.imgbb.com/1/upload?key=${apiKey}`, true);
+        
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable) {
+            const percentComplete = (e.loaded / e.total) * 100;
+            setProgress(percentComplete);
+          }
+        };
+        
+        xhr.onload = () => {
+          if (xhr.status === 200) {
+            try {
+              const response = JSON.parse(xhr.responseText);
+              const imgUrl = response.data.url;
+              const id = response.data.id;
+              
+              // Save to local history
+              const images = JSON.parse(localStorage.getItem('local_uploads') || '[]');
+              images.unshift({
+                id,
+                name: file.name,
+                size: file.size,
+                url: imgUrl,
+                date: new Date().toISOString()
+              });
+              localStorage.setItem('local_uploads', JSON.stringify(images));
+              
+              setIsUploading(false);
+              setProgress(100);
+              
+              if (onUploadSuccess) {
+                setTimeout(() => {
+                  onUploadSuccess({
+                    id,
+                    name: file.name,
+                    size: file.size,
+                    url: imgUrl,
+                    date: new Date().toISOString()
+                  });
+                }, 500);
+              }
+            } catch (e) {
+              setIsUploading(false);
+              setError("Failed to parse ImgBB response.");
+            }
+          } else {
+            setIsUploading(false);
+            setError("ImgBB upload failed. Check your API key in Settings.");
+          }
+        };
+        
+        xhr.onerror = () => {
+          setIsUploading(false);
+          setError("Network error during upload to ImgBB.");
+        };
+        
+        xhr.send(formData);
+      } catch (e) {
+        setIsUploading(false);
+        setError("Error preparing upload.");
+      }
+      return;
+    }
+
     try {
       const formData = new FormData();
       formData.append("image", file);
@@ -137,6 +210,7 @@ export function FileUpload({ onUploadSuccess, className }: FileUploadProps) {
             localStorage.setItem('local_uploads', JSON.stringify(images));
           } catch (err) {
             console.error("Storage full");
+            setError("Local storage is full. Please add an ImgBB API key in Settings to upload directly to the cloud.");
           }
           
           setIsUploading(false);
@@ -198,6 +272,16 @@ export function FileUpload({ onUploadSuccess, className }: FileUploadProps) {
           <p className="text-sm text-gray-400 mb-6 max-w-xs mx-auto">
             Support JPG, PNG, GIF, WEBP, SVG up to 10MB
           </p>
+          
+          {!localStorage.getItem('imgbb_api_key') && (
+            <div className="mb-6 bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 rounded-lg flex items-start text-left max-w-md mx-auto">
+              <AlertCircle size={18} className="mr-2 mt-0.5 flex-shrink-0 text-amber-600" />
+              <div>
+                <strong>Missing API Key:</strong> You are currently using local browser storage. To generate live shareable links, please add your free ImgBB API key in the Settings (top right).
+              </div>
+            </div>
+          )}
+
           <Button variant="outline" type="button" className="pointer-events-none">
             Browse Files
           </Button>
